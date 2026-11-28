@@ -1,0 +1,89 @@
+name: Build iOS Unsigned IPA
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  build-ios-ipa:
+    runs-on: macos-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+          cache-dependency-path: package-lock.json
+
+      - name: Verify Xcode environment
+        run: |
+          xcode-select -p
+          xcodebuild -version
+
+      - name: Install dependencies from lockfile
+        run: npm ci
+
+      - name: Typecheck & unit tests
+        run: |
+          npm run typecheck
+          npm test
+
+      - name: Build Vite production bundle
+        run: npm run build
+
+      - name: Synchronize Capacitor iOS
+        run: npx cap sync ios
+
+      - name: Verify all 41 game assets and opaque AppIcon
+        run: npm run ios:verify
+
+      - name: Resolve iOS Swift Package dependencies
+        run: |
+          xcodebuild -resolvePackageDependencies \
+            -project ios/App/App.xcodeproj \
+            -scheme App
+
+      - name: Compile unsigned ARM64 iOS app bundle
+        run: |
+          xcodebuild \
+            -project ios/App/App.xcodeproj \
+            -scheme App \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath ios/build \
+            ARCHS=arm64 \
+            ONLY_ACTIVE_ARCH=NO \
+            CODE_SIGN_IDENTITY="" \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGNING_ALLOWED=NO \
+            build
+
+      - name: Verify ARM64 binary and packaged assets inside App.app
+        run: |
+          APP_PATH="ios/build/Build/Products/Release-iphoneos/App.app"
+          test -d "$APP_PATH"
+          lipo -info "$APP_PATH/App"
+          lipo -info "$APP_PATH/App" | grep -q "arm64"
+          npx tsx tools/verify-ios-assets.ts --app "$APP_PATH"
+
+      - name: Package Web-Rush-iOS.ipa
+        run: |
+          rm -rf build-ipa Web-Rush-iOS.ipa
+          mkdir -p build-ipa/Payload
+          cp -R ios/build/Build/Products/Release-iphoneos/App.app build-ipa/Payload/App.app
+          (cd build-ipa && zip -qry ../Web-Rush-iOS.ipa Payload)
+          ls -lh Web-Rush-iOS.ipa
+          unzip -l Web-Rush-iOS.ipa | grep -E "Payload/App.app/(App|Info\.plist|public/assets/)" | head -n 30
+
+      - name: Upload Web-Rush-iOS.ipa artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Web-Rush-iOS-ipa
+          path: Web-Rush-iOS.ipa
+          if-no-files-found: error

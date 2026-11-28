@@ -1,0 +1,37 @@
+# Dependencies
+node_modules/
+
+# Production & test builds
+dist/
+build-ipa/
+*.tsbuildinfo
+test-results/
+playwright-report/
+tests/e2e/__screenshots__/
+
+# iOS build outputs & local Xcode state
+ios/build/
+ios/App/build/
+ios/App/Pods/
+ios/App/output/
+ios/DerivedData/
+DerivedData/
+xcuserdata/
+*.ipa
+*.xcarchive
+
+# Apple signing certificates, provisioning profiles & credentials - NEVER commit
+*.p12
+*.cer
+*.pem
+*.mobileprovision
+AuthKey_*.p8
+ExportOptions.plist
+.env
+.env.*
+
+# OS / editor
+.DS_Store
+.vscode/*
+!.vscode/extensions.json
+*.log
