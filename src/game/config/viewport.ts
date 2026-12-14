@@ -19,9 +19,11 @@ export function computeLogicalSize(
 ): { width: number; height: number } {
   if (winW <= 0 || winH <= 0) return { width: BASE_W, height: BASE_H };
   const ratio = winH / winW;
-  // On landscape / wide desktop windows, preserve a clean 9:16 portrait frame
-  if (ratio < 1.35) {
-    return { width: BASE_W, height: BASE_H };
+  // Landscape mobile or laptop/desktop full-screen
+  if (winW > winH || ratio < 1.25) {
+    const height = winH < 500 ? 440 : 540;
+    const width = Math.max(480, Math.min(1280, Math.round(height * (winW / winH))));
+    return { width, height };
   }
   const height = Math.max(560, Math.min(920, Math.round(BASE_W * ratio)));
   return { width: BASE_W, height };

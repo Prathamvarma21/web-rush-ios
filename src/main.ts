@@ -78,6 +78,13 @@ const syncViewportSize = () => {
   const next = computeLogicalSize(vw, vh);
   if (game.scale.width !== next.width || game.scale.height !== next.height) {
     game.scale.setGameSize(next.width, next.height);
+    game.scale.refresh();
+    const active = game.scene.getScenes(true);
+    for (const sc of active) {
+      if (sc.scene.key !== 'GameScene' && sc.scene.key !== 'BootScene') {
+        sc.scene.restart();
+      }
+    }
   }
 };
 
